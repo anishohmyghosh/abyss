@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Benthic · a bass synthesizer from the deep</title>
+<style>
+@font-face{font-family:Fraunces;src:url(fonts/fraunces-latin.woff2) format("woff2");font-weight:100 900}
+@font-face{font-family:Fraunces;src:url(fonts/fraunces-italic-latin.woff2) format("woff2");font-weight:100 900;font-style:italic}
+@font-face{font-family:Hanken;src:url(fonts/hanken-grotesk-latin.woff2) format("woff2");font-weight:100 900}
+:root{--bg:#071923;--panel:#0b2230;--line:#173D50;--ink:#e3eeee;--mut:#8fb0b6;--acc:#76C4C7;--brass:#D1AA68;--wave:#76C4C7;--grid:#173D50}
+body.expedition{--bg:#f3f0e7;--panel:#faf8f2;--line:#cfcfc2;--ink:#252d2c;--mut:#5a615c;--acc:#173D50;--brass:#8a6a2a;--wave:#173D50;--grid:#d3d3c6}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.45 Hanken,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body{min-height:100vh;display:grid;grid-template-rows:auto 1fr auto}
+::selection{background:var(--brass);color:#071923}:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+header{display:flex;align-items:center;gap:1.4rem;padding:.9rem 1.6rem;border-bottom:1px solid var(--line)}
+h1{font:500 1.9rem/1 Fraunces,serif;margin:0;letter-spacing:-.01em}h1 em{color:var(--brass);font-style:italic}
+.tag{color:var(--mut);margin:0;flex:1}
+select,button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:2px;padding:.35rem .7rem;cursor:pointer}
+button:hover,select:hover{border-color:var(--acc)}button.on{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+main{display:grid;grid-template-columns:260px 1fr 260px;min-height:0}
+.col{padding:1.1rem 1.4rem;display:flex;flex-direction:column;gap:1rem}.col+.col,.col+.mid{border-left:1px solid var(--line)}
+h2{font:500 1.15rem/1.1 Fraunces,serif;margin:0 0 .5rem;display:flex;justify-content:space-between;align-items:baseline}h2 small{font:400 .75rem Hanken;color:var(--mut)}
+.row{display:grid;grid-template-columns:5.2rem 1fr 3.4rem;gap:.6rem;align-items:center;margin:.28rem 0}.row label{color:var(--mut);font-size:.8rem}.row output{text-align:right;font-size:.8rem}
+.seg{display:flex;gap:0}.seg button{border-radius:0;margin-left:-1px;padding:.25rem .5rem;font-size:.78rem}
+input[type=range]{-webkit-appearance:none;appearance:none;height:22px;background:transparent;width:100%}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:18px;border-radius:2px;background:var(--acc);margin-top:-8px;border:0}
+input[type=range]::-moz-range-track{height:2px;background:var(--line)}input[type=range]::-moz-range-thumb{width:12px;height:18px;border-radius:2px;background:var(--acc);border:0}
+.mid{padding:1.1rem 1.4rem;display:flex;flex-direction:column;gap:.9rem;min-width:0}
+canvas{width:100%;display:block;border:1px solid var(--line);border-radius:2px;background:var(--panel)}
+.cap{color:var(--mut);font-size:.78rem;margin:.25rem 0 0}
+.ocean{border-top:1px solid var(--line);padding:1rem 1.6rem;display:grid;grid-template-columns:1.2fr 1fr;gap:1.6rem}
+.read{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem 1rem;margin:.6rem 0}.read div{display:flex;flex-direction:column}.read b{font:500 1.35rem/1.1 Fraunces,serif}.read span{font-size:.75rem;color:var(--mut)}
+.keys{display:flex;gap:2px;padding:.9rem 1.6rem 1.1rem;border-top:1px solid var(--line);align-items:flex-end;flex-wrap:wrap}
+.key{width:34px;height:84px;border:1px solid var(--line);background:var(--panel);border-radius:0 0 2px 2px;padding:0;color:var(--mut);font-size:.65rem;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px}
+.key.blk{background:var(--line);height:56px;width:24px;margin:0 -13px;z-index:1;color:var(--ink)}.key.down{background:var(--acc);color:var(--bg)}
+.note{font-size:.75rem;color:var(--mut);margin:.6rem 0 0;max-width:62ch}
+@media(max-width:980px){main{grid-template-columns:1fr}.col+.col,.col+.mid{border-left:0;border-top:1px solid var(--line)}.ocean{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>Benth<em>ic</em></h1><p class="tag">Play the depths. A bass synthesizer that can listen to the ocean, and doesn't have to.</p>
+<select id="preset" aria-label="Preset"></select><div class="seg" id="look" role="group" aria-label="Look"><button class="on" data-l="">Abyssal</button><button data-l="expedition">Expedition</button></div></header>
+<main>
+<div class="col" id="L">
+ <section><h2>Sub <small>fundamental</small></h2>
+  <div class="row"><label>Wave</label><div class="seg" id="subWave"><button data-v="sine" class="on">Sine</button><button data-v="triangle">Tri</button></div><span></span></div>
+  <div class="row"><label for="sub">Level</label><input id="sub" type="range" min="0" max="1" step=".01"><output></output></div>
+  <div class="row"><label for="subOct">Octave</label><input id="subOct" type="range" min="-1" max="0" step="1"><output></output></div></section>
+ <section><h2>Body <small>harmonics</small></h2>
+  <div class="row"><label>Wave</label><div class="seg" id="bodyWave"><button data-v="sawtooth" class="on">Saw</button><button data-v="square">Sq</button><button data-v="triangle">Tri</button></div><span></span></div>
+  <div class="row"><label for="body">Level</label><input id="body" type="range" min="0" max="1" step=".01"><output></output></div>
+  <div class="row"><label for="uni">Unison</label><input id="uni" type="range" min="1" max="5" step="1"><output></output></div>
+  <div class="row"><label for="det">Detune</label><input id="det" type="range" min="0" max="40" step="1"><output></output></div>
+  <div class="row"><label for="fm">FM</label><input id="fm" type="range" min="0" max="1" step=".01"><output></output></div></section>
+ <section><h2>Texture <small>character</small></h2>
+  <div class="row"><label for="tex">Noise</label><input id="tex" type="range" min="0" max="1" step=".01"><output></output></div>
+  <div class="row"><label for="texF">Colour</label><input id="texF" type="range" min="100" max="6000" step="10"><output></output></div></section>
+</div>
+<div class="mid"><div><canvas id="spec" width="1000" height="300"></canvas><p class="cap" id="specCap">Live spectrum (log frequency) with the filter's response drawn over it.</p></div>
+ <div><canvas id="wave" width="1000" height="120"></canvas><p class="cap">Output waveform.</p></div>
+ <p class="note">Prototype v0.1. The ocean profile below is schematic (standard ocean structure, not a measured station); data mappings are musical choices, not oceanographic laws. At Data 0% this is an ordinary synthesizer.</p></div>
+<div class="col" id="R">
+ <section><h2>Filter</h2>
+  <div class="row"><label>Slope</label><div class="seg" id="slope"><button data-v="12">12 dB</button><button data-v="24" class="on">24 dB</button></div><span></span></div>
+  <div class="row"><label for="cut">Cutoff</label><input id="cut" type="range" min="0" max="1" step=".001"><output></output></div>
+  <div class="row"><label for="res">Resonance</label><input id="res" type="range" min="0.2" max="14" step=".1"><output></output></div>
+  <div class="row"><label for="fenv">Env amt</label><input id="fenv" type="range" min="0" max="4" step=".05"><output></output></div>
+  <div class="row"><label for="drive">Drive</label><input id="drive" type="range" min="0" max="1" step=".01"><output></output></div></section>
+ <section><h2>Envelope <small>amp</small></h2>
+  <div class="row"><label for="a">Attack</label><input id="a" type="range" min="0.002" max="1" step=".002"><output></output></div>
+  <div class="row"><label for="d">Decay</label><input id="d" type="range" min="0.05" max="3" step=".01"><output></output></div>
+  <div class="row"><label for="s">Sustain</label><input id="s" type="range" min="0" max="1" step=".01"><output></output></div>
+  <div class="row"><label for="r">Release</label><input id="r" type="range" min="0.02" max="3" step=".01"><output></output></div></section>
+ <section><h2>Pitch <small>and glide</small></h2>
+  <div class="row"><label for="pAmt">Drop</label><input id="pAmt" type="range" min="0" max="36" step="1"><output></output></div>
+  <div class="row"><label for="pDec">Drop time</label><input id="pDec" type="range" min="0.01" max="0.6" step=".01"><output></output></div>
+  <div class="row"><label for="glide">Glide</label><input id="glide" type="range" min="0" max="0.6" step=".01"><output></output></div>
+  <div class="row"><label for="vol">Output</label><input id="vol" type="range" min="0" max="1" step=".01"><output></output></div></section>
+</div></main>
+<section class="ocean"><div><h2>Ocean data <small id="dataState">off</small></h2><canvas id="prof" width="640" height="190"></canvas>
+ <p class="cap">Schematic temperature profile against depth (depth axis compressed so the upper zones are readable), with the five pelagic zones. The marker is where you are.</p></div>
+ <div><div class="row" style="grid-template-columns:5.2rem 1fr 4.4rem"><label for="depth">Depth</label><input id="depth" type="range" min="0" max="11000" step="10"><output></output></div>
+  <div class="row" style="grid-template-columns:5.2rem 1fr 4.4rem"><label for="amt">Data amount</label><input id="amt" type="range" min="0" max="1" step=".01"><output></output></div>
+  <div class="read"><div><b id="rDepth">0 m</b><span>depth</span></div><div><b id="rPres">0.0 MPa</b><span>gauge pressure</span></div><div><b id="rTemp">28 °C</b><span>temperature</span></div><div><b id="rCut">0 Hz</b><span>filter cutoff now</span></div></div>
+  <div class="row" style="grid-template-columns:auto auto 1fr"><button id="freeze" aria-pressed="false">Freeze data</button><button id="riff">Play riff</button><span></span></div>
+  <p class="cap">Mappings: depth lowers the filter cutoff (up to five octaves at 11,000 m); temperature shifts the body's level against the sub. Pressure is the hydrostatic value for constant-density seawater.</p></div></section>
+<div class="keys" id="keys" aria-label="Keyboard (A to K row plays notes)"></div>
+<script>
+const NOTE=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const PRESETS={
+ 'Abyssal 808':{sub:.95,subWave:'sine',subOct:0,body:.12,bodyWave:'triangle',uni:1,det:0,fm:0,tex:.03,texF:2200,cut:.38,res:1,fenv:.4,drive:.25,slope:24,a:.003,d:1.4,s:.55,r:.6,pAmt:12,pDec:.07,glide:0,vol:.8},
+ 'Pressure':{sub:.55,subWave:'sine',subOct:0,body:.75,bodyWave:'sawtooth',uni:3,det:14,fm:0,tex:.04,texF:1800,cut:.42,res:3,fenv:1.2,drive:.55,slope:24,a:.004,d:.5,s:.7,r:.25,pAmt:5,pDec:.05,glide:.04,vol:.7},
+ 'Pelagic':{sub:.6,subWave:'triangle',subOct:0,body:.5,bodyWave:'square',uni:2,det:6,fm:0,tex:.02,texF:1500,cut:.3,res:2,fenv:.6,drive:.15,slope:12,a:.01,d:.8,s:.8,r:.5,pAmt:3,pDec:.06,glide:.08,vol:.8},
+ 'Hydrothermal':{sub:.4,subWave:'sine',subOct:0,body:.8,bodyWave:'sawtooth',uni:5,det:26,fm:.55,tex:.1,texF:3800,cut:.55,res:7,fenv:2.4,drive:.7,slope:24,a:.003,d:.35,s:.6,r:.2,pAmt:7,pDec:.04,glide:.02,vol:.62},
+ 'Bathyal Glide':{sub:.85,subWave:'sine',subOct:0,body:.3,bodyWave:'sawtooth',uni:2,det:8,fm:0,tex:.02,texF:1400,cut:.34,res:2,fenv:.5,drive:.3,slope:24,a:.005,d:1.2,s:.8,r:.4,pAmt:0,pDec:.05,glide:.22,vol:.8},
+ 'Midnight Current':{sub:.5,subWave:'triangle',subOct:0,body:.45,bodyWave:'triangle',uni:4,det:22,fm:.12,tex:.14,texF:900,cut:.26,res:1.5,fenv:.3,drive:.1,slope:12,a:.45,d:1.5,s:.85,r:1.6,pAmt:0,pDec:.05,glide:.3,vol:.75}};
+let P={}, D={depth:0,amt:0,frozen:false};
+const cutHz=v=>40*Math.pow(2,v*Math.log2(16000/40));          // 0..1 -> 40 Hz..16 kHz
+const temp=z=>2+26*Math.exp(-z/600);                           // schematic profile, deg C
+const pres=z=>1025*9.80665*z/1e6;                              // MPa, gauge
+function eff(P,D){const dn=D.depth/11000,t=temp(D.depth);
+  return {cut:cutHz(P.cut)*Math.pow(2,-D.amt*5*dn), bodyK:1+D.amt*((t/28)-.5)*.9, subK:1-D.amt*((t/28)-.5)*.5};}
+// -------- engine: the same voice code runs live and in the offline test --------
+function drive(ctx,k){const n=2048,c=new Float32Array(n),g=1+k*12;for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(x*g)/Math.tanh(g)}const w=ctx.createWaveShaper();w.curve=c;w.oversample='2x';return w}
+function limiter(ctx){const n=2048,c=new Float32Array(n);for(let i=0;i<n;i++)c[i]=Math.tanh((i/(n-1)*2-1)*2.2)/Math.tanh(2.2)*.98;const w=ctx.createWaveShaper();w.curve=c;w.oversample='4x';return w}   // soft output limiter: never exceeds 0.98
+function noiseBuf(ctx){const b=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=b.getChannelData(0);let s=12345;for(let i=0;i<d.length;i++){s=(s*1664525+1013904223)>>>0;d[i]=s/2147483648-1}return b}
+function playVoice(ctx,dest,P,D,midi,t,dur,prevF){
+  const f=440*Math.pow(2,(midi-69)/12), e=eff(P,D), nodes=[];
+  const amp=ctx.createGain(); amp.gain.setValueAtTime(0,t);
+  amp.gain.linearRampToValueAtTime(1,t+P.a); amp.gain.setTargetAtTime(P.s,t+P.a,P.d/3);
+  const end=t+Math.max(dur,P.a);amp.gain.cancelScheduledValues(end);amp.gain.setTargetAtTime(0,end,P.r/4);
+  const stop=end+P.r*1.5+.2;
+  const mix=ctx.createGain(),shape=drive(ctx,P.drive),f1=ctx.createBiquadFilter(),f2=ctx.createBiquadFilter();
+  f1.type=f2.type='lowpass';f1.Q.value=P.res;f2.Q.value=.5;
+  const top=e.cut*Math.pow(2,P.fenv);for(const fl of [f1,f2]){fl.frequency.setValueAtTime(Math.min(top,18000),t);fl.frequency.exponentialRampToValueAtTime(Math.max(e.cut,30),t+.28)}
+  mix.connect(shape);shape.connect(f1);if(P.slope===24){f1.connect(f2);f2.connect(amp)}else f1.connect(amp);amp.connect(dest);
+  const pitch=(osc,base)=>{const fb=f*base;if(prevF&&P.glide>0){osc.frequency.setValueAtTime(prevF*base,t);osc.frequency.exponentialRampToValueAtTime(fb,t+P.glide)}
+    else if(P.pAmt>0){osc.frequency.setValueAtTime(fb*Math.pow(2,P.pAmt/12),t);osc.frequency.exponentialRampToValueAtTime(fb,t+P.pDec)}else osc.frequency.setValueAtTime(fb,t);};
+  const go=o=>{o.start(t);o.stop(stop);return o};
+  const sub=ctx.createOscillator();sub.type=P.subWave;pitch(sub,Math.pow(2,P.subOct));const sg=ctx.createGain();sg.gain.value=P.sub*e.subK;sub.connect(sg);sg.connect(mix);go(sub);
+  if(P.body>0){const n=P.uni,bg=ctx.createGain();bg.gain.value=P.body*e.bodyK/Math.sqrt(n)*.55;bg.connect(mix);
+    for(let i=0;i<n;i++){const o=ctx.createOscillator();o.type=P.bodyWave;o.detune.value=n>1?(i/(n-1)*2-1)*P.det:0;pitch(o,1);
+      if(P.fm>0){const m=ctx.createOscillator(),mg=ctx.createGain();m.frequency.value=f*2;mg.gain.value=P.fm*f*1.5;m.connect(mg);mg.connect(o.frequency);go(m)}
+      o.connect(bg);go(o)}}
+  if(P.tex>0){const ns=ctx.createBufferSource();ns.buffer=noiseBuf(ctx);ns.loop=true;const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=P.texF;bp.Q.value=.8;
+    const tg=ctx.createGain();tg.gain.setValueAtTime(P.tex*.8,t);tg.gain.setTargetAtTime(0,t,.12);ns.connect(bp);bp.connect(tg);tg.connect(mix);go(ns)}
+  return {f};
+}
+// ---------------- UI -----------------
+const $=id=>document.getElementById(id);let AC,master,an,live=null,prevF=null;
+function audio(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();an=AC.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=.8;const lm=limiter(AC);master.connect(lm);lm.connect(an);an.connect(AC.destination)}if(AC.state!=='running')AC.resume();master.gain.value=P.vol;return AC}
+function note(midi,dur=1.2){const ctx=audio();const v=playVoice(ctx,master,P,D,midi,ctx.currentTime+.01,dur,prevF);prevF=P.glide>0?v.f:null;setTimeout(()=>{if(prevF===v.f)prevF=null},(dur+.3)*1000+P.r*1000)}
+const FMT={cut:v=>Math.round(cutHz(+v))+' Hz',sub:v=>Math.round(v*100)+'%',body:v=>Math.round(v*100)+'%',tex:v=>Math.round(v*100)+'%',fm:v=>Math.round(v*100)+'%',drive:v=>Math.round(v*100)+'%',s:v=>Math.round(v*100)+'%',vol:v=>Math.round(v*100)+'%',
+ a:v=>Math.round(v*1000)+' ms',d:v=>(+v).toFixed(2)+' s',r:v=>(+v).toFixed(2)+' s',pDec:v=>Math.round(v*1000)+' ms',glide:v=>Math.round(v*1000)+' ms',pAmt:v=>v+' st',det:v=>v+' ct',fenv:v=>(+v).toFixed(1)+' oct',res:v=>(+v).toFixed(1),texF:v=>v+' Hz',subOct:v=>v,uni:v=>v};
+const sliders=['sub','subOct','body','uni','det','fm','tex','texF','cut','res','fenv','drive','a','d','s','r','pAmt','pDec','glide','vol'];
+function setSeg(id,v){document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v==v))}
+function load(name){P={...PRESETS[name]};sliders.forEach(k=>{$(k).value=P[k];out(k)});setSeg('subWave',P.subWave);setSeg('bodyWave',P.bodyWave);setSeg('slope',P.slope);if(master)master.gain.value=P.vol;prevF=null}
+function out(k){const o=$(k).parentElement.querySelector('output');if(o)o.textContent=(FMT[k]||(v=>v))($(k).value)}
+sliders.forEach(k=>$(k).addEventListener('input',()=>{P[k]=+$(k).value;out(k);if(k==='vol'&&master)master.gain.value=P.vol}));
+[['subWave','subWave'],['bodyWave','bodyWave'],['slope','slope']].forEach(([id,k])=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;P[k]=k==='slope'?+b.dataset.v:b.dataset.v;setSeg(id,b.dataset.v)}));
+$('preset').innerHTML=Object.keys(PRESETS).map(n=>`<option>${n}</option>`).join('');$('preset').addEventListener('change',e=>load(e.target.value));
+$('look').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.body.className=b.dataset.l;document.querySelectorAll('#look button').forEach(x=>x.classList.toggle('on',x===b))});
+$('depth').addEventListener('input',()=>{if(!D.frozen){D.depth=+$('depth').value}else{$('depth').value=D.depth}draw()});$('amt').addEventListener('input',()=>{D.amt=+$('amt').value;$('amt').parentElement.querySelector('output').textContent=Math.round(D.amt*100)+'%';draw()});
+$('freeze').addEventListener('click',e=>{D.frozen=!D.frozen;e.target.setAttribute('aria-pressed',D.frozen);e.target.classList.toggle('on',D.frozen);$('depth').disabled=D.frozen;draw()});
+// keyboard
+let base=36;const kb=$('keys');const keyMap='awsedftgyhujk';const btns=[];
+for(let m=24;m<=59;m++){const b=document.createElement('button');b.className='key'+(NOTE[m%12].includes('#')?' blk':'');b.textContent=m%12===0?'C'+(m/12-1):'';b.dataset.m=m;kb.appendChild(b);btns.push(b);
+ b.addEventListener('pointerdown',()=>{b.classList.add('down');note(m,.9)});b.addEventListener('pointerup',()=>b.classList.remove('down'));b.addEventListener('pointerleave',()=>b.classList.remove('down'))}
+addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.target.closest('input,select'))return;const i=keyMap.indexOf(e.key);if(i>=0){note(base+i,.9);btns[base+i-24]?.classList.add('down')}if(e.key==='z')base=Math.max(24,base-12);if(e.key==='x')base=Math.min(48,base+12)});
+addEventListener('keyup',e=>{const i=keyMap.indexOf(e.key);if(i>=0)btns[base+i-24]?.classList.remove('down')});
+$('riff').addEventListener('click',()=>{const seq=[[36,.35],[36,.25],[39,.35],[36,.25],[43,.5],[41,.35],[39,.25],[36,.9]];let t=0;seq.forEach(([m,d])=>{setTimeout(()=>note(m,d),t*1000);t+=d+.08})});
+// drawing
+const css=n=>getComputedStyle(document.body).getPropertyValue(n).trim();
+function draw(){const e=eff(P,D);$('rDepth').textContent=Math.round(D.depth).toLocaleString()+' m';$('rPres').textContent=pres(D.depth).toFixed(1)+' MPa';$('rTemp').textContent=temp(D.depth).toFixed(1)+' °C';$('rCut').textContent=Math.round(e.cut)+' Hz';
+ $('dataState').textContent=D.amt===0?'off, ordinary synth':D.frozen?'frozen':'on';$('depth').parentElement.querySelector('output').textContent=Math.round(D.depth)+' m';
+ const c=$('prof'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);const W=c.width,H=c.height,X=z=>40+(28-z)/28*0+ (z/28)*(W-60),Y=z=>10+Math.sqrt(z/11000)*(H-24);
+ const zones=[[0,200,'Epi'],[200,1000,'Meso'],[1000,4000,'Bathy'],[4000,6000,'Abysso'],[6000,11000,'Hadal']];g.font='11px Hanken';g.lineWidth=1;
+ zones.forEach(([a,b,n],i)=>{g.fillStyle=i%2?css('--panel'):css('--bg');g.fillRect(0,Y(a),W,Y(b)-Y(a));g.fillStyle=css('--mut');g.fillText(n,6,Y(a)+11)});
+ g.strokeStyle=css('--grid');for(let t=0;t<=28;t+=7){g.beginPath();g.moveTo(X(t),8);g.lineTo(X(t),H-14);g.stroke();g.fillStyle=css('--mut');g.fillText(t+' °C',X(t)-12,H-2)}
+ g.strokeStyle=css('--acc');g.lineWidth=2;g.beginPath();for(let z=0;z<=11000;z+=50){const x=X(temp(z)),y=Y(z);z?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+ g.fillStyle=css('--brass');const mx=X(temp(D.depth)),my=Y(D.depth);g.beginPath();g.arc(mx,my,5,0,7);g.fill();g.strokeStyle=css('--brass');g.lineWidth=1;g.beginPath();g.moveTo(0,my);g.lineTo(W,my);g.stroke();}
+const FB=(()=>{try{return new BiquadFilter?null:null}catch{return null}})();
+function frame(){const s=$('spec'),g=s.getContext('2d'),W=s.width,H=s.height;g.clearRect(0,0,W,H);const lx=f=>(Math.log10(f/20)/3)*W;
+ g.font='11px Hanken';g.strokeStyle=css('--grid');g.fillStyle=css('--mut');[50,100,200,500,1000,2000,5000,10000].forEach(f=>{g.beginPath();g.moveTo(lx(f),0);g.lineTo(lx(f),H-16);g.stroke();g.fillText(f>=1000?f/1000+'k':f,lx(f)+3,H-4)});
+ if(an){const n=an.frequencyBinCount,d=new Float32Array(n);an.getFloatFrequencyData(d);const sr=AC.sampleRate;g.strokeStyle=css('--wave');g.lineWidth=1.5;g.beginPath();let st=false;
+  for(let i=1;i<n;i++){const f=i*sr/2/n;if(f<20||f>20000)continue;const y=H-16-Math.max(0,Math.min(1,(d[i]+100)/90))*(H-24);if(!st){g.moveTo(lx(f),y);st=true}else g.lineTo(lx(f),y)}g.stroke()}
+ // filter response (computed from the same cutoff/resonance/slope the voice uses)
+ const ctx=AC||(window.__tmp||(window.__tmp=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,44100)));const bq=ctx.createBiquadFilter();bq.type='lowpass';bq.frequency.value=Math.min(eff(P,D).cut,18000);bq.Q.value=P.res;
+ const N=200,fr=new Float32Array(N),mg=new Float32Array(N),ph=new Float32Array(N);for(let i=0;i<N;i++)fr[i]=20*Math.pow(1000,i/(N-1));bq.getFrequencyResponse(fr,mg,ph);
+ g.strokeStyle=css('--brass');g.lineWidth=2;g.beginPath();for(let i=0;i<N;i++){const db=20*Math.log10(mg[i])*(P.slope===24?1.6:1);const y=H-16-Math.max(0,Math.min(1,(db+60)/72))*(H-24)*.9-8;i?g.lineTo(lx(fr[i]),y):g.moveTo(lx(fr[i]),y)}g.stroke();
+ const w=$('wave'),gw=w.getContext('2d');gw.clearRect(0,0,w.width,w.height);gw.strokeStyle=css('--grid');gw.beginPath();gw.moveTo(0,w.height/2);gw.lineTo(w.width,w.height/2);gw.stroke();
+ if(an){const t=new Float32Array(an.fftSize);an.getFloatTimeDomainData(t);gw.strokeStyle=css('--wave');gw.lineWidth=1.5;gw.beginPath();for(let i=0;i<1024;i++){const x=i/1023*w.width,y=w.height/2-t[i]*w.height*.45;i?gw.lineTo(x,y):gw.moveTo(x,y)}gw.stroke()}
+ draw();requestAnimationFrame(frame)}
+// offline test hook: renders a preset with the very same voice code
+window.benthicRender=async(name,midi=24,secs=1.4,Dov)=>{const p={...PRESETS[name]},sr=44100,oc=new OfflineAudioContext(1,sr*secs,sr),m=oc.createGain();m.gain.value=p.vol;const lm=limiter(oc);m.connect(lm);lm.connect(oc.destination);playVoice(oc,m,p,Dov||{depth:0,amt:0,frozen:false},midi,0,.9,null);const b=await oc.startRendering();const d=b.getChannelData(0);let pk=0,sq=0;for(const x of d){pk=Math.max(pk,Math.abs(x));sq+=x*x}
+ const f0=440*Math.pow(2,(midi-69)/12),a=Math.floor(sr*.25),n=sr*.5;let re=0,im=0;for(let i=0;i<n;i++){const ph=2*Math.PI*f0*i/sr;re+=d[a+i]*Math.cos(ph);im+=d[a+i]*Math.sin(ph)}return {peak:pk,rms:Math.sqrt(sq/d.length),f0Amp:2*Math.hypot(re,im)/n,nan:d.some(Number.isNaN)}};
+load('Abyssal 808');$('depth').value=0;$('amt').value=0;$('amt').parentElement.querySelector('output').textContent='0%';requestAnimationFrame(frame);
+</script></body></html>
