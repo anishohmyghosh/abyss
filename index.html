@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Benthic · a bass synthesizer from the deep</title>
+<title>Abyss · a bass synthesizer from the deep</title>
 <style>
 @font-face{font-family:Fraunces;src:url(fonts/fraunces-latin.woff2) format("woff2");font-weight:100 900}
 @font-face{font-family:Fraunces;src:url(fonts/fraunces-italic-latin.woff2) format("woff2");font-weight:100 900;font-style:italic}
@@ -169,7 +169,7 @@ function frame(){const s=$('spec'),g=s.getContext('2d'),W=s.width,H=s.height;g.c
  if(an){const t=new Float32Array(an.fftSize);an.getFloatTimeDomainData(t);gw.strokeStyle=css('--wave');gw.lineWidth=1.5;gw.beginPath();for(let i=0;i<1024;i++){const x=i/1023*w.width,y=w.height/2-t[i]*w.height*.45;i?gw.lineTo(x,y):gw.moveTo(x,y)}gw.stroke()}
  draw();requestAnimationFrame(frame)}
 // offline test hook: renders a preset with the very same voice code
-window.benthicRender=async(name,midi=24,secs=1.4,Dov)=>{const p={...PRESETS[name]},sr=44100,oc=new OfflineAudioContext(1,sr*secs,sr),m=oc.createGain();m.gain.value=p.vol;const lm=limiter(oc);m.connect(lm);lm.connect(oc.destination);playVoice(oc,m,p,Dov||{depth:0,amt:0,frozen:false},midi,0,.9,null);const b=await oc.startRendering();const d=b.getChannelData(0);let pk=0,sq=0;for(const x of d){pk=Math.max(pk,Math.abs(x));sq+=x*x}
+window.abyssRender=async(name,midi=24,secs=1.4,Dov)=>{const p={...PRESETS[name]},sr=44100,oc=new OfflineAudioContext(1,sr*secs,sr),m=oc.createGain();m.gain.value=p.vol;const lm=limiter(oc);m.connect(lm);lm.connect(oc.destination);playVoice(oc,m,p,Dov||{depth:0,amt:0,frozen:false},midi,0,.9,null);const b=await oc.startRendering();const d=b.getChannelData(0);let pk=0,sq=0;for(const x of d){pk=Math.max(pk,Math.abs(x));sq+=x*x}
  const f0=440*Math.pow(2,(midi-69)/12),a=Math.floor(sr*.25),n=sr*.5;let re=0,im=0;for(let i=0;i<n;i++){const ph=2*Math.PI*f0*i/sr;re+=d[a+i]*Math.cos(ph);im+=d[a+i]*Math.sin(ph)}return {peak:pk,rms:Math.sqrt(sq/d.length),f0Amp:2*Math.hypot(re,im)/n,nan:d.some(Number.isNaN)}};
 load('Abyssal 808');$('depth').value=0;$('amt').value=0;$('amt').parentElement.querySelector('output').textContent='0%';requestAnimationFrame(frame);
 </script></body></html>
